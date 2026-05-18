@@ -6,9 +6,18 @@ async function dbGetConfig() {
     db.collection('config').doc('regras').get(),
     db.collection('config').doc('emailsPermitidos').get(),
   ]);
+  // Mescla com defaultRegras para garantir que campos novos (ex: limiar50k) sempre existam
+  const regrasSalvas = regrasSnap.exists ? regrasSnap.data() : {};
+  const regras = { ...defaultRegras(), ...regrasSalvas };
+
+  // Se o documento estava incompleto, corrige no Firestore silenciosamente
+  if (!regrasSalvas.limiar50k) {
+    db.collection('config').doc('regras').set(regras).catch(() => {});
+  }
+
   return {
     vendedoras:       vendSnap.exists   ? vendSnap.data().lista   : [],
-    regras:           regrasSnap.exists ? regrasSnap.data()       : defaultRegras(),
+    regras,
     emailsPermitidos: emailsSnap.exists ? emailsSnap.data().lista : [],
   };
 }
@@ -109,11 +118,11 @@ async function dbSeedMaio2026() {
 
 function defaultRegras() {
   return {
-    pctMinimo:    0.003,   // < R$50k e não bateu meta
-    pctMinimo50k: 0.005,   // >= R$50k e não bateu meta
-    pctMeta:      0.007,   // bateu meta
-    pctSuper:     0.008,   // bateu supermeta
-    pctMega:      0.009,   // bateu megameta
+    pctMinimo:    0.0035,  // < R$50k e não bateu meta (0,35%)
+    pctMinimo50k: 0.005,   // >= R$50k e não bateu meta (0,5%)
+    pctMeta:      0.007,   // bateu meta (0,7%)
+    pctSuper:     0.008,   // bateu supermeta (0,8%)
+    pctMega:      0.009,   // bateu megameta (0,9%)
     limiar50k:    50000,
   };
 }
