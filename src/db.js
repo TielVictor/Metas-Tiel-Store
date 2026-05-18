@@ -118,7 +118,7 @@ async function dbSeedMaio2026() {
 
 function defaultRegras() {
   return {
-    pctMinimo:    0.0035,  // < R$50k e não bateu meta (0,35%)
+    pctMinimo:    0.004,   // < R$50k mensal e não bateu meta (0,4%)
     pctMinimo50k: 0.005,   // >= R$50k e não bateu meta (0,5%)
     pctMeta:      0.007,   // bateu meta (0,7%)
     pctSuper:     0.008,   // bateu supermeta (0,8%)

@@ -7,14 +7,14 @@ function brl(v) {
 // ── CÁLCULO DE COMISSÃO ───────────────────────────────────────────────────────
 // Avaliado semana a semana, individualmente (não retroativo ao mês)
 
-function calcComissaoSemana(vendas, metaSem, superSem, megaSem, regras) {
+function calcComissaoSemana(vendaSemana, totalMes, metaSem, superSem, megaSem, regras) {
   let pct;
-  if (vendas >= megaSem)              pct = regras.pctMega;
-  else if (vendas >= superSem)        pct = regras.pctSuper;
-  else if (vendas >= metaSem)         pct = regras.pctMeta;
-  else if (vendas >= regras.limiar50k) pct = regras.pctMinimo50k;
-  else                                pct = regras.pctMinimo;
-  return { pct, comissao: vendas * pct };
+  if (vendaSemana >= megaSem)            pct = regras.pctMega;
+  else if (vendaSemana >= superSem)      pct = regras.pctSuper;
+  else if (vendaSemana >= metaSem)       pct = regras.pctMeta;
+  else if (totalMes >= regras.limiar50k) pct = regras.pctMinimo50k; // limiar é sobre o total MENSAL
+  else                                   pct = regras.pctMinimo;
+  return { pct, comissao: vendaSemana * pct };
 }
 
 function calcNivel(vendas, metaSem, superSem, megaSem) {
@@ -55,6 +55,9 @@ async function renderRanking(anoMes) {
         semanas: mesData.semanas.map(() => ({ venda: 0, pedidos: 0 })),
       };
 
+      // Total mensal usado para a regra do limiar de R$50k (conforme regulamento: critério é mensal)
+      const totalVendasMes = (vendasDoc.semanas || []).reduce((acc, s) => acc + (s?.venda || 0), 0);
+
       let totalVendas = 0, totalPedidos = 0, totalComissao = 0;
 
       const semanasCalc = mesData.semanas.map((sem, i) => {
@@ -67,7 +70,7 @@ async function renderRanking(anoMes) {
         const superSem = (mesData.super / nVend) * peso;
         const megaSem  = (mesData.mega  / nVend) * peso;
 
-        const { pct, comissao } = calcComissaoSemana(venda, metaSem, superSem, megaSem, regras);
+        const { pct, comissao } = calcComissaoSemana(venda, totalVendasMes, metaSem, superSem, megaSem, regras);
         const nivel = calcNivel(venda, metaSem, superSem, megaSem);
 
         totalVendas   += venda;
