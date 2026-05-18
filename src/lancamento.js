@@ -29,7 +29,7 @@ async function renderLancamento(anoMes, semanaIdx) {
     const superSem = (mesData.super / nVend) * peso;
     const megaSem  = (mesData.mega  / nVend) * peso;
 
-    const inputsHTML = vendedoras.map(v => {
+    const inputsHTML = vendedoras.map((v, i) => {
       const vendasDoc = vendasMap[v.avatar] || {};
       const s = (vendasDoc.semanas || [])[idx] || { venda: 0, pedidos: 0 };
       return `
@@ -40,13 +40,13 @@ async function renderLancamento(anoMes, semanaIdx) {
             <label>
               Valor de vendas (R$)
               <input type="number" min="0" step="0.01" inputmode="decimal"
-                class="inp-lanc inp-venda" data-avatar="${v.avatar}"
+                class="inp-lanc inp-venda" data-idx="${i}"
                 value="${s.venda || ''}">
             </label>
             <label>
               Nº de pedidos
               <input type="number" min="0" step="1" inputmode="numeric"
-                class="inp-lanc inp-pedidos" data-avatar="${v.avatar}"
+                class="inp-lanc inp-pedidos" data-idx="${i}"
                 value="${s.pedidos || ''}">
             </label>
           </div>
@@ -91,10 +91,10 @@ async function salvarLancamento(anoMes, semanaIdx, mesData, vendedoras) {
   msg.textContent = '';
 
   // Captura todos os valores dos inputs ANTES de qualquer operação assíncrona
-  const valoresPorVendedora = vendedoras.map(v => ({
+  const valoresPorVendedora = vendedoras.map((v, i) => ({
     avatar:  v.avatar,
-    venda:   parseFloat(document.querySelector(`.inp-venda[data-avatar="${v.avatar}"]`)?.value)   || 0,
-    pedidos: parseInt(document.querySelector(`.inp-pedidos[data-avatar="${v.avatar}"]`)?.value)   || 0,
+    venda:   parseFloat(document.querySelector(`.inp-venda[data-idx="${i}"]`)?.value)   || 0,
+    pedidos: parseInt(document.querySelector(`.inp-pedidos[data-idx="${i}"]`)?.value)   || 0,
   }));
 
   try {
