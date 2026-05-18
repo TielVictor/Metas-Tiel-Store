@@ -75,7 +75,7 @@ async function renderLancamento(anoMes, semanaIdx) {
 
     document.getElementById('lanc-form').addEventListener('submit', async e => {
       e.preventDefault();
-      await salvarLancamento(anoMes, idx, mesData, vendasMap, cfg.vendedoras);
+      await salvarLancamento(anoMes, idx, mesData, cfg.vendedoras);
     });
 
   } catch (err) {
@@ -83,45 +83,42 @@ async function renderLancamento(anoMes, semanaIdx) {
   }
 }
 
-async function salvarLancamento(anoMes, semanaIdx, mesData, vendasMap, vendedoras) {
+async function salvarLancamento(anoMes, semanaIdx, mesData, vendedoras) {
   const btn = document.querySelector('#lanc-form .btn-bloco');
   const msg = document.getElementById('lanc-msg');
   btn.disabled = true;
   btn.textContent = 'Salvando...';
   msg.textContent = '';
 
-  try {
-    for (const v of vendedoras) {
-      const inputVenda   = document.querySelector(`.inp-venda[data-avatar="${v.avatar}"]`);
-      const inputPedidos = document.querySelector(`.inp-pedidos[data-avatar="${v.avatar}"]`);
+  // Captura todos os valores dos inputs ANTES de qualquer operação assíncrona
+  const valoresPorVendedora = vendedoras.map(v => ({
+    avatar:  v.avatar,
+    venda:   parseFloat(document.querySelector(`.inp-venda[data-avatar="${v.avatar}"]`)?.value)   || 0,
+    pedidos: parseInt(document.querySelector(`.inp-pedidos[data-avatar="${v.avatar}"]`)?.value)   || 0,
+  }));
 
-      const vendasDoc = vendasMap[v.avatar] || {};
+  try {
+    // Busca dados atuais do Firestore para não sobrescrever outras semanas
+    const vendasMap = await dbGetVendasMes(anoMes);
+
+    for (const { avatar, venda, pedidos } of valoresPorVendedora) {
+      const vendasDoc = vendasMap[avatar] || {};
       const semanas   = [...(vendasDoc.semanas || mesData.semanas.map(() => ({ venda: 0, pedidos: 0 })))];
       while (semanas.length < mesData.semanas.length) semanas.push({ venda: 0, pedidos: 0 });
-
-      semanas[semanaIdx] = {
-        venda:   parseFloat(inputVenda?.value)   || 0,
-        pedidos: parseInt(inputPedidos?.value)   || 0,
-      };
-
-      await dbSaveVendas(anoMes, v.avatar, semanas);
+      semanas[semanaIdx] = { venda, pedidos };
+      await dbSaveVendas(anoMes, avatar, semanas);
     }
 
-    msg.className   = 'form-msg msg-success';
-    msg.textContent = '✓ Dados salvos com sucesso!';
-
-    // Atualiza o map em memória para refletir sem recarregar
-    for (const v of vendedoras) {
-      if (!vendasMap[v.avatar]) vendasMap[v.avatar] = { semanas: [] };
-      vendasMap[v.avatar].semanas[semanaIdx] = {
-        venda:   parseFloat(document.querySelector(`.inp-venda[data-avatar="${v.avatar}"]`)?.value)   || 0,
-        pedidos: parseInt(document.querySelector(`.inp-pedidos[data-avatar="${v.avatar}"]`)?.value)   || 0,
-      };
+    // Recarrega o formulário com dados frescos do Firestore
+    await renderLancamento(anoMes, semanaIdx);
+    const newMsg = document.getElementById('lanc-msg');
+    if (newMsg) {
+      newMsg.className   = 'form-msg msg-success';
+      newMsg.textContent = '✓ Dados salvos com sucesso!';
     }
   } catch (err) {
     msg.className   = 'form-msg msg-error';
     msg.textContent = '✗ Erro ao salvar: ' + err.message;
-  } finally {
     btn.disabled    = false;
     btn.textContent = 'Salvar Lançamento';
   }
