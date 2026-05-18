@@ -1,0 +1,7 @@
+@media print {
+  .topbar, .tab-nav, .semanas-detail summary { display: none !important; }
+  body { background: #fff; font-size: 12px; }
+  .ranking-card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  .semanas-detail { display: block; }
+  .semanas-table { min-width: unset; }
+}
